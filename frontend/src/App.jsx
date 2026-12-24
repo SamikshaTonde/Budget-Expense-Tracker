@@ -2,6 +2,20 @@
 import './App.css';
 import { useState, useEffect } from 'react';
 
+const getCurrentMonth = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
+
+const parseResponse = async (response) => {
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.message || `Request failed (${response.status})`);
+  }
+
+  return response.json();
+};
+
 function App() {
   const [totalExpenses, setTotalExpenses] = useState(0);
   const [totalAmountSpent, setTotalAmountSpent] = useState(0);
@@ -16,39 +30,71 @@ function App() {
   const [budgetUtilization, setBudgetUtilization] = useState(0);
   const [filterCategory, setFilterCategory] = useState('All');
   const [filterMonth, setFilterMonth] = useState('All');
+  const activeMonth = filterMonth === 'All' ? getCurrentMonth() : filterMonth;
+
+  const loadBudgetStatus = async (month) => {
+    const response = await fetch(`http://localhost:5000/api/budget-status/${month}`);
+
+    if (response.status === 404) {
+      setBudgetAlert('No budget set');
+      setRemainingBudget(0);
+      setBudgetUtilization(0);
+      return;
+    }
+
+    const data = await parseResponse(response);
+    setBudgetAlert(data.alert);
+    setRemainingBudget(data.remainingBudget);
+    setBudgetUtilization(data.percentageUsed);
+  };
 
   useEffect(() => {
     fetch('http://localhost:5000/api/expenses/summary')
-      .then((response) => response.json())
+      .then(parseResponse)
       .then((data) => {
         setTotalExpenses(data.totalExpenses);
         setTotalAmountSpent(data.totalAmountSpent);
       })
       .catch((error) => console.log('Error:', error));
 
-    fetch('http://localhost:5000/api/budget/2026-12')
-      .then((response) => response.json())
+    fetch(`http://localhost:5000/api/budget/${activeMonth}`)
+      .then((response) => {
+        if (response.status === 404) {
+          setMonthlyBudget(0);
+          return null;
+        }
+        return parseResponse(response);
+      })
       .then((data) => {
-        setMonthlyBudget(data.amount);
+        if (data) setMonthlyBudget(data.amount);
       })
       .catch((error) => console.log('Budget Error:', error));
 
-    fetch('http://localhost:5000/api/budget-status/2026-12')
-      .then((response) => response.json())
+    fetch(`http://localhost:5000/api/budget-status/${activeMonth}`)
+      .then((response) => {
+        if (response.status === 404) {
+          setBudgetAlert('No budget set');
+          setRemainingBudget(0);
+          setBudgetUtilization(0);
+          return null;
+        }
+        return parseResponse(response);
+      })
       .then((data) => {
-  setBudgetAlert(data.alert);
-  setRemainingBudget(data.remainingBudget);
-  setBudgetUtilization(data.percentageUsed);
-})
+        if (!data) return;
+        setBudgetAlert(data.alert);
+        setRemainingBudget(data.remainingBudget);
+        setBudgetUtilization(data.percentageUsed);
+      })
       .catch((error) => console.log('Alert Error:', error));
 
     fetch('http://localhost:5000/api/expenses')
-      .then((response) => response.json())
+      .then(parseResponse)
       .then((data) => {
         setExpenses(data);
       })
       .catch((error) => console.log('Expenses Error:', error));
-  }, []);
+  }, [activeMonth]);
 
   const addExpense = () => {
     if (!title.trim() || Number(amount) <= 0) {
@@ -66,7 +112,7 @@ function App() {
         category
       })
     })
-      .then((response) => response.json())
+      .then(parseResponse)
       .then((data) => {
         console.log('Expense Added:', data);
 
@@ -74,23 +120,18 @@ function App() {
         setAmount('');
 
         fetch('http://localhost:5000/api/expenses')
-          .then((response) => response.json())
+          .then(parseResponse)
           .then((data) => setExpenses(data));
 
         fetch('http://localhost:5000/api/expenses/summary')
-          .then((response) => response.json())
+          .then(parseResponse)
           .then((data) => {
             setTotalExpenses(data.totalExpenses);
             setTotalAmountSpent(data.totalAmountSpent);
           });
 
-        fetch('http://localhost:5000/api/budget-status/2026-12')
-  .then((response) => response.json())
-  .then((data) => {
-  setBudgetAlert(data.alert);
-  setRemainingBudget(data.remainingBudget);
-  setBudgetUtilization(data.percentageUsed);
-});
+        loadBudgetStatus(activeMonth)
+          .catch((error) => console.log('Alert Error:', error));
       })
       .catch((error) => console.log('Error:', error));
   };
@@ -101,7 +142,7 @@ function App() {
     return;
   }
 
-  fetch('http://localhost:5000/api/budget/2026-12', {
+  fetch(`http://localhost:5000/api/budget/${activeMonth}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json'
@@ -110,19 +151,29 @@ function App() {
       amount: Number(newBudget)
     })
   })
-    .then((response) => response.json())
+    .then(async (response) => {
+      if (response.status === 404) {
+        return parseResponse(await fetch('http://localhost:5000/api/budget', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            month: activeMonth,
+            amount: Number(newBudget)
+          })
+        }));
+      }
+
+      return parseResponse(response);
+    })
     .then((data) => {
       console.log('Budget Updated:', data);
       setMonthlyBudget(data.budget.amount);
       setNewBudget('');
       alert('Budget Updated Successfully!');
-      fetch('http://localhost:5000/api/budget-status/2026-12')
-  .then((response) => response.json())
-  .then((data) => {
-    setBudgetAlert(data.alert);
-    setRemainingBudget(data.remainingBudget);
-    setBudgetUtilization(data.percentageUsed);
-  });
+      loadBudgetStatus(activeMonth)
+        .catch((error) => console.log('Alert Error:', error));
     })
     .catch((error) => console.log('Budget Update Error:', error));
 };
@@ -131,28 +182,23 @@ function App() {
     fetch(`http://localhost:5000/api/expenses/${id}`, {
       method: 'DELETE'
     })
-      .then((response) => response.json())
+    .then(parseResponse)
       .then((data) => {
         console.log('Expense Deleted:', data);
 
         fetch('http://localhost:5000/api/expenses')
-          .then((response) => response.json())
+        .then(parseResponse)
           .then((data) => setExpenses(data));
 
         fetch('http://localhost:5000/api/expenses/summary')
-          .then((response) => response.json())
+        .then(parseResponse)
           .then((data) => {
             setTotalExpenses(data.totalExpenses);
             setTotalAmountSpent(data.totalAmountSpent);
           });
 
-        fetch('http://localhost:5000/api/budget-status/2026-12')
-          .then((response) => response.json())
-          .then((data) => {
-  setBudgetAlert(data.alert);
-  setRemainingBudget(data.remainingBudget);
-  setBudgetUtilization(data.percentageUsed);
-});
+      loadBudgetStatus(activeMonth)
+        .catch((error) => console.log('Alert Error:', error));
       })
       .catch((error) => console.log('Delete Error:', error));
   };
@@ -173,28 +219,23 @@ function App() {
           amount: Number(updatedAmount)
         })
       })
-        .then((response) => response.json())
+        .then(parseResponse)
         .then((data) => {
           console.log('Expense Updated:', data);
 
           fetch('http://localhost:5000/api/expenses')
-            .then((response) => response.json())
+            .then(parseResponse)
             .then((data) => setExpenses(data));
 
           fetch('http://localhost:5000/api/expenses/summary')
-            .then((response) => response.json())
+            .then(parseResponse)
             .then((data) => {
               setTotalExpenses(data.totalExpenses);
               setTotalAmountSpent(data.totalAmountSpent);
             });
 
-          fetch('http://localhost:5000/api/budget-status/2026-12')
-            .then((response) => response.json())
-            .then((data) => {
-  setBudgetAlert(data.alert);
-  setRemainingBudget(data.remainingBudget);
-  setBudgetUtilization(data.percentageUsed);
-});
+          loadBudgetStatus(activeMonth)
+            .catch((error) => console.log('Alert Error:', error));
         })
         .catch((error) => console.log('Update Error:', error));
     }
