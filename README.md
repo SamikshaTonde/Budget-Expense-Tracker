@@ -131,3 +131,7 @@ Samiksha Tonde
 ## GitHub Repository
 
 https://github.com/SamikshaTonde/Budget-Expense-Tracker
+
+## Application Screenshot
+
+![Budget & Expense Tracker Dashboard](dashboard.png)
