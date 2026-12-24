@@ -12,7 +12,7 @@ A MERN Stack web application to manage daily expenses, set monthly budgets, and 
 - Track total expenses and total amount spent.
 - Calculate remaining budget.
 - Display budget utilization percentage.
-- Show an alert when budget usage reaches 80% or exceeds 100%.
+- Show alerts when budget usage reaches 80% or exceeds 100%.
 - Filter expenses by category and month.
 - Validate expense details before submission.
 
@@ -37,12 +37,14 @@ A MERN Stack web application to manage daily expenses, set monthly budgets, and 
 - REST Client
 - Git and GitHub
 
+## Project Architecture
+
+The application uses React.js for the frontend, Node.js and Express.js for backend APIs, and MongoDB for database storage.
 
 ## Project Structure
 
 ```text
 Budget-Expenses-Tracker/
-│
 ├── backend/
 │   ├── models/
 │   │   ├── Budget.js
@@ -51,56 +53,61 @@ Budget-Expenses-Tracker/
 │   ├── db.js
 │   ├── server.js
 │   └── package.json
-│
 ├── frontend/
 │   ├── src/
 │   │   ├── App.jsx
 │   │   ├── App.css
 │   │   └── main.jsx
 │   └── package.json
-│
 ├── .gitignore
 └── README.md
+```
 
 ## Installation and Setup
 
 ### 1. Clone the Repository
 
+```bash
 git clone https://github.com/SamikshaTonde/Budget-Expense-Tracker.git
-
-cd Budget-Expenses-Tracker
+cd Budget-Expense-Tracker
+```
 
 ### 2. Start the Backend
 
+```bash
 cd backend
 npm install
 npm run dev
+```
 
-Backend runs at:
-http://localhost:5000
+Backend URL: http://localhost:5000
 
 ### 3. Start the Frontend
 
 Open another terminal:
 
+```bash
 cd frontend
 npm install
 npm run dev
+```
 
-Frontend runs at:
-http://localhost:5173
+Frontend URL: http://localhost:5173
 
 ### 4. Database Setup
 
 Make sure MongoDB Server is running locally.
 
 Database connection:
+
+```text
 mongodb://127.0.0.1:27017/BudgetExpenseTracker
+```
 
 ## API Endpoints
 
 | Method | Endpoint | Description |
-|--------|----------|-------------|
+|---|---|---|
 | GET | /api/expenses | Get all expenses |
 | POST | /api/expenses | Add a new expense |
 | PATCH | /api/expenses/:id | Update an expense |
