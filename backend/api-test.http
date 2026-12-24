@@ -1,0 +1,51 @@
+### POST Request
+### POST Invalid Amount Test
+POST http://localhost:5000/api/expenses
+Content-Type: application/json
+
+{
+    "title": "Food",
+    "amount": -100,
+    "category": "Food"
+}
+
+### PATCH Request
+PATCH http://localhost:5000/api/expenses/6b2bbee2f809835b5bcfdf7e
+Content-Type: application/json
+
+{
+    "amount": 700
+}
+
+### GET Request
+GET http://localhost:5000/api/expenses
+
+### DELETE Request
+DELETE http://localhost:5000/api/expenses/6b2baeb4463156f2cf80eebb
+
+### GET Summary
+GET http://localhost:5000/api/expenses/summary
+
+### POST Budget
+POST http://localhost:5000/api/budget
+Content-Type: application/json
+
+{
+    "month": "2026-12",
+    "amount": 10000
+}
+
+### GET Budget
+GET http://localhost:5000/api/budget/2026-12
+
+### PATCH Budget
+PATCH http://localhost:5000/api/budget/2026-12
+Content-Type: application/json
+
+{
+    "amount": 15000
+}
+
+### GET Budget Status
+GET http://localhost:5000/api/budget-status/2026-12
+
